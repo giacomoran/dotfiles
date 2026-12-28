@@ -1,0 +1,148 @@
+;; Ported from ~/.config/kmonad/mbp.kbd for Kanata v1.13+ on macOS (Apple Silicon MBP / MBA, US ANSI).
+;;
+;; Features:
+;; - Scoped to the built-in Apple keyboard so external QMK boards (e.g. Kyria) keep their firmware layers
+;; - Home row mods (a/s/d/f = lctl/lalt/lmet/lsft, j/k/l/; = rsft/rmet/lalt/rctl)
+;; - Standard modifiers switch home row to vanilla layer while held
+;; - Space-hold navigation layer (j/k/l/i arrows, y/h PgUp/PgDn, u/o line start/end)
+;; - Swap Caps Lock and Escape
+;; - Left Shift: one-shot shift on tap, regular held shift on hold (vanilla home row for both)
+;; - Left Cmd tap = Cmd+Space; Left Opt tap = Opt+Space
+;; - Fn layer: plain F1-F12, Fn+Backspace = Delete, Fn+Esc = toggle raw passthrough mode
+;; - Top row taps: macOS media/system actions; holds: plain F1-F12
+
+(defcfg
+  process-unmapped-keys yes
+  ;; Intercept only the built-in MacBook keyboard (identical HID name on MBP and MBA M2/M3).
+  macos-dev-names-include (
+    "Apple Internal Keyboard / Trackpad"
+  )
+)
+
+(defvar
+  tap-time      200
+  hold-time     200
+  one-shot-time 500
+)
+
+(defsrc
+  esc    f1     f2     f3     f4     f5     f6     f7     f8     f9     f10    f11    f12
+  grv    1      2      3      4      5      6      7      8      9      0      -      =      bspc
+  tab    q      w      e      r      t      y      u      i      o      p      [      ]      \
+  caps   a      s      d      f      g      h      j      k      l      ;      '      ret
+  lsft   z      x      c      v      b      n      m      ,      .      /      rsft   up
+  fn     lctl   lalt   lmet                 spc                  rmet   ralt   left   down   rght
+)
+
+(defalias
+  ;; Fn key + top row (tap = macOS action, hold = plain F-key)
+  fn'     (multi (layer-while-held function) fn)
+  fn_pass (multi (layer-while-held pass_fn) fn)
+  to_pass (layer-switch passthrough)
+  to_def  (layer-switch default)
+  ;; macOS 26/27 ignores virtual-HID brightness keycodes; emit f14/f15 so BetterDisplay's
+  ;; media-key listener handles brightness + native OSD (built-in + external displays),
+  ;; keeping stock Homebrew kanata (no `cmd` feature needed).
+  ;; On a Mac without BetterDisplay where native virtual-HID brightness works, swap f14/f15 to brdn/brup.
+  f1'     (tap-hold $tap-time $hold-time f14  f1)
+  f2'     (tap-hold $tap-time $hold-time f15  f2)
+  f3'   (tap-hold $tap-time $hold-time mctl f3)
+  f4'   (tap-hold $tap-time $hold-time sls  f4)
+  ;; Plain f5/f6 to match mbp.kbd (Kanata also supports `dtn` Dictation and `dnd` Do Not Disturb).
+  f5'   f5
+  f6'   f6
+  f7'   (tap-hold $tap-time $hold-time prev f7)
+  f8'   (tap-hold $tap-time $hold-time pp   f8)
+  f9'   (tap-hold $tap-time $hold-time next f9)
+  f10'  (tap-hold $tap-time $hold-time mute f10)
+  f11'  (tap-hold $tap-time $hold-time vold f11)
+  f12'  (tap-hold $tap-time $hold-time volu f12)
+
+  ;; Home row mods (tap-hold-release matches KMonad's tap-hold-next-release)
+  ctl_a (tap-hold-release $tap-time $hold-time a lctl)
+  alt_s (tap-hold-release $tap-time $hold-time s lalt)
+  met_d (tap-hold-release $tap-time $hold-time d lmet)
+  sft_f (tap-hold-release $tap-time $hold-time f lsft)
+  sft_j (tap-hold-release $tap-time $hold-time j rsft)
+  met_k (tap-hold-release $tap-time $hold-time k rmet)
+  alt_l (tap-hold-release $tap-time $hold-time l lalt)
+  ctl_; (tap-hold-release $tap-time $hold-time ; rctl)
+
+  ;; Standard modifiers temporarily disable home row mods via the vanilla layer
+  lsft' (multi (layer-while-held vanilla) lsft)
+  lctl' (multi (layer-while-held vanilla) lctl)
+  lalt' (multi (layer-while-held vanilla) lalt)
+  lmet' (multi (layer-while-held vanilla) lmet)
+  rsft' (multi (layer-while-held vanilla) rsft)
+  ralt' (multi (layer-while-held vanilla) ralt)
+  rmet' (multi (layer-while-held vanilla) rmet)
+
+  ;; Left Shift: one-shot shift on tap (cancels on next key press), regular held shift on hold
+  oss   (multi (one-shot $one-shot-time (layer-while-held vanilla)) (one-shot $one-shot-time lsft))
+
+  ;; Left Cmd = Cmd+Space on tap, Left Cmd (+ vanilla) on hold (tap-time 0 avoids Cmd+Space repeat)
+  cspc  (tap-hold-release 0 $hold-time M-spc @lmet')
+  ;; Left Option = Option+Space on tap, Left Option (+ vanilla) on hold
+  ospc  (tap-hold-release 0 $hold-time A-spc @lalt')
+
+  ;; Move to line start / end (Cmd+Left / Cmd+Right)
+  mls   (multi rmet left)
+  mle   (multi rmet rght)
+
+  ;; Space: tap = space, hold = navigation layer
+  spc'  (tap-hold-release $tap-time $hold-time spc (layer-while-held navigation))
+)
+
+(deflayer default
+  caps   @f1'   @f2'   @f3'   @f4'   @f5'   @f6'   @f7'   @f8'   @f9'   @f10'  @f11'  @f12'
+  _      _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      _      _      _      _      _      _      _      _      _      _      _      _      _
+  esc    @ctl_a @alt_s @met_d @sft_f _      _      @sft_j @met_k @alt_l @ctl_; _      _
+  @oss   _      _      _      _      _      _      _      _      _      _      @rsft' _
+  @fn'   @lctl' @ospc  @cspc                @spc'                @rmet' @ralt' _      _      _
+)
+
+(deflayer function
+  @to_pass f1     f2     f3     f4     f5     f6     f7     f8     f9     f10    f11    f12
+  _        _      _      _      _      _      _      _      _      _      _      _      _      del
+  _        _      _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _                    _                    _      _      _      _      _
+)
+
+(deflayer passthrough
+  _        f14    f15    mctl   sls    f5     f6     prev   pp     next   mute   vold   volu
+  _        _      _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _      _      _      _      _      _      _      _      _      _
+  @fn_pass _      _      _                    _                    _      _      _      _      _
+)
+
+(deflayer pass_fn
+  @to_def  f1     f2     f3     f4     f5     f6     f7     f8     f9     f10    f11    f12
+  _        _      _      _      _      _      _      _      _      _      _      _      _      del
+  _        _      _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _      _      _      _      _      _      _      _      _      _
+  _        _      _      _                    _                    _      _      _      _      _
+)
+
+(deflayer vanilla
+  _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      a      s      d      f      _      _      j      k      l      ;      _      _
+  _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      _      _      _                    _                    _      _      _      _      _
+)
+
+(deflayer navigation
+  _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      _      _      _      _      _      pgup   @mls   up     @mle   _      _      _      _
+  _      _      _      _      _      _      pgdn   left   down   rght   _      _      _
+  _      _      _      _      _      _      _      _      _      _      _      _      _
+  _      _      _      _                    _                    _      _      _      _      _
+)

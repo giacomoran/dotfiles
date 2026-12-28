@@ -1,2 +1,1 @@
-require "kmonad"
 require "spacemouse"

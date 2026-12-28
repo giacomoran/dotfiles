@@ -77,29 +77,21 @@ REFS:
 
 - https://docs.keeb.io/elite-pi-guide
 
-## KMonad
+## Kanata
 
-NOTE: For problems after MacOS updates, see the **`sudo` with TouchID** section.
+Replaced KMonad with [kanata](https://github.com/jtroo/kanata) (`brew install kanata`, stock build — no `cmd` feature needed).
 
-If KMonad freezes run the commands:
-
-```
-kmonad-reinstall-drivers
-kmonad-activate-drivers
-```
-
-REFS:
-
-- https://github.com/kmonad/kmonad/issues/334#issuecomment-1000106276
-
-Follow guide at first link, but switch to the `keycode-refactor` branch first.
-When compiling remove `—system-ghc`.
-Make sure no karabiner items in Settings > Privacy & Security > Input Monitoring are present.
-
-The KMonad keyboard config is in `~/.config/kmonad/mbp.kbd`.
-Activate with `sudo kmonad ~/.config/kmonad/mbp.kbd`.
-
-Alternative tools to keep an eye on: [keyd](https://github.com/rvaiya/keyd), [𝑥MK](https://github.com/manna-harbour/xmk), [kanata](https://github.com/jtroo/kanata).
+- **Config:** `~/.config/kanata/kanata.kbd` (`Fn + Esc` toggles raw passthrough mode; validate with `kanata --no-wait --check --cfg ~/.config/kanata/kanata.kbd`).
+- **Service:** runs as a root LaunchDaemon via `sudo brew services start kanata` (stop with `sudo brew services stop kanata`, logs at `/opt/homebrew/var/log/kanata.log`).
+- **Permissions:** grant `/opt/homebrew/opt/kanata/bin/kanata` both **Input Monitoring** and **Accessibility** under **System Settings > Privacy & Security** (re-add the new Cellar path after `brew upgrade kanata` if it stops grabbing keys).
+- **Driver:** uses `Karabiner-DriverKit-VirtualHIDDevice` v8.9.0 (driver 1.8.0, Client Protocol 7 — matches Kanata v1.13+) with its LaunchDaemon `/Library/LaunchDaemons/org.pqrs.service.daemon.Karabiner-VirtualHIDDevice-Daemon.plist`. If the driver stops responding:
+  ```
+  kmonad-reinstall-drivers
+  kmonad-activate-drivers
+  ```
+  Make sure no Karabiner items are enabled under **Settings > Privacy & Security > Input Monitoring**.
+- **Brightness (F1/F2):** macOS 26/27 ignores brightness HID reports from Karabiner's virtual keyboard, so `kanata.kbd` emits `f14`/`f15` on F1/F2 tap and **BetterDisplay** handles hardware brightness + native macOS OSD (requires `allowHardwareBrightness` and `allowKeyboardControl` enabled for the built-in display in BetterDisplay). On Macs without BetterDisplay where native virtual-HID brightness works, swap `f14`/`f15` to `brdn`/`brup`.
+- **Previous KMonad setup:** archived in `~/.config/kmonad/mbp.kbd`, `~/.hammerspoon/kmonad.lua`, `~/Zxtra/kmonad` (`local-2023`), `~/Zxtra/kmonad-upstream-research/kmonad` (`local-macos27`), and `~/Zxtra/kmonad-backup-2023/`.
 
 ## Keyboard dead keys / broken `Option-*` shortcuts
 
